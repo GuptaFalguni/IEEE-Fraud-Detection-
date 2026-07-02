@@ -16,10 +16,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Model files (large binaries)
-outputs/models/*.pkl
-outputs/models/*.joblib
-
 # Generated prediction outputs
 outputs/predictions_*.csv
 outputs/submission.csv
