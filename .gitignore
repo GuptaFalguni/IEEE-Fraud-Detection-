@@ -1,0 +1,28 @@
+# Virtual environment
+venv/
+
+# Dataset files (too large for GitHub)
+ieee-fraud-detection/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Model files (large binaries)
+outputs/models/*.pkl
+outputs/models/*.joblib
+
+# Generated prediction outputs
+outputs/predictions_*.csv
+outputs/submission.csv
+
+# Logs
+*.log
