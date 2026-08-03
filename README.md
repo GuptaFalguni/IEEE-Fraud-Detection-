@@ -1,101 +1,118 @@
-# Transaction Fraud Detection (IEEE-CIS)
+# Transaction Fraud Detection
 
-End-to-end machine learning project to detect fraudulent e-commerce transactions using the [IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection) dataset.
+Machine learning project to detect fraudulent online transactions using the
+[IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection) dataset
+(IEEE Computational Intelligence Society + Vesta).
 
-**Focus models:** Logistic Regression · XGBoost · LightGBM
-
----
-
-## Results (from `transaction_fraud_detection.ipynb`)
-
-| Model | ROC-AUC | PR-AUC | Recall | Precision |
-|-------|---------|--------|--------|-----------|
-| Baseline (most frequent) | 0.500 | 0.035 | 0.00 | 0.00 |
-| Logistic Regression (tuned) | 0.865 | 0.429 | 0.73 | 0.14 |
-| XGBoost (tuned) | 0.926 | 0.621 | 0.81 | 0.22 |
-| **LightGBM (tuned, best)** | **0.963** | **0.765** | **0.84** | **0.38** |
-
-**Business read:** ~84% of fraud caught, with reviewable false alarms (~4.9% FPR). Prefer Recall / PR-AUC over Accuracy (fraud rate ≈ 3.5%).
+**Models compared:** Logistic Regression · XGBoost · LightGBM
 
 ---
 
-## What’s included
+## Best model
 
-| Path | Description |
-|------|-------------|
-| `transaction_fraud_detection.ipynb` | Main notebook (business framing → EDA → models → SHAP → save) |
-| `models/` | Saved LightGBM model + feature columns + label encoders |
-| `fraud_detection.ipynb` | Earlier full pipeline notebook |
-| `app.py` + `src/` + `templates/` | Optional Flask API for scoring |
-| `requirements.txt` | Python dependencies |
-| `ieee-fraud-detection/` | Dataset folder (**not in Git** — download from Kaggle) |
+**LightGBM (tuned)** saved in `models/`
+
+| Metric | Score |
+|--------|-------|
+| ROC-AUC | 0.963 |
+| PR-AUC | 0.765 |
+| Recall | 0.843 |
+| Precision | 0.385 |
+| F1 | 0.528 |
+
+Fraud rate in data ≈ **3.5%**, so Accuracy alone is not a good success metric.
 
 ---
 
-## Setup
+## Repository contents
 
+```text
+IEEE-Fraud-Detection-/
+├── transaction_fraud_detection.ipynb   # Full end-to-end notebook
+├── models/
+│   ├── best_lgbm_fraud_model.joblib    # Trained LightGBM model
+│   ├── feature_columns.joblib          # Feature name list used at train time
+│   └── label_encoders.joblib           # Categorical encoders
+├── requirements.txt                    # Python packages to run the notebook
+├── README.md
+└── .gitignore
+```
+
+Dataset CSVs are **not** in this repo (too large). Download them separately.
+
+---
+
+## How to run
+
+### 1. Install packages
 ```bash
-python -m venv venv
-
-# Windows PowerShell
-.\venv\Scripts\Activate.ps1
-
-# macOS / Linux
-source venv/bin/activate
-
 pip install -r requirements.txt
 ```
 
-### Dataset
+### 2. Add dataset
+Download from [Kaggle](https://www.kaggle.com/c/ieee-fraud-detection/data) and place in:
 
-1. Download from [Kaggle IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection/data)
-2. Place CSVs in `ieee-fraud-detection/`:
-   - `train_transaction.csv`
-   - `train_identity.csv`
-   - (optional) test files
+```text
+ieee-fraud-detection/
+  train_transaction.csv
+  train_identity.csv
+```
 
-### Run the notebook
-
+### 3. Open the notebook
 ```bash
 jupyter notebook transaction_fraud_detection.ipynb
 ```
 
-Run cells top to bottom. Best model is saved under `models/`.
+Run cells top to bottom.
 
-### Optional: Flask API
+### 4. Load the saved model (optional)
+```python
+import joblib
+from pathlib import Path
 
-```bash
-python app.py
+model = joblib.load(Path("models") / "best_lgbm_fraud_model.joblib")
+features = joblib.load(Path("models") / "feature_columns.joblib")
+encoders = joblib.load(Path("models") / "label_encoders.joblib")
 ```
 
-Opens at `http://localhost:5001`.
+---
+
+## Notebook pipeline
+
+1. Business understanding & problem statement  
+2. Load & inspect data  
+3. EDA (univariate / bivariate / multivariate)  
+4. Data quality assessment & cleaning  
+5. Class imbalance analysis  
+6. Feature engineering, encoding, scaling  
+7. Stratified train/test split  
+8. Baseline → Logistic Regression / XGBoost / LightGBM  
+9. Cross-validation & hyperparameter tuning  
+10. Evaluation, model comparison, SHAP explainability  
+11. Business insights, save model, limitations, conclusion  
 
 ---
 
-## Pipeline overview
+## Model comparison (test set)
 
-1. Business understanding & problem framing  
-2. Data load, inspection, EDA  
-3. Cleaning, imbalance handling, feature engineering  
-4. Encoding, scaling, stratified train/test split  
-5. Baseline → LR / XGBoost / LightGBM  
-6. Cross-validation & hyperparameter tuning  
-7. Evaluation, comparison, SHAP explainability  
-8. Business insights, model save, limitations, conclusion  
+| Model | ROC-AUC | PR-AUC | Recall | Precision |
+|-------|---------|--------|--------|-----------|
+| Baseline | 0.500 | 0.035 | 0.00 | 0.00 |
+| Logistic Regression (tuned) | 0.865 | 0.429 | 0.73 | 0.14 |
+| XGBoost (tuned) | 0.926 | 0.621 | 0.81 | 0.22 |
+| **LightGBM (tuned)** | **0.963** | **0.765** | **0.84** | **0.38** |
 
 ---
 
-## Tech stack
+## Key takeaways
 
-- Python, pandas, NumPy, scikit-learn  
-- XGBoost, LightGBM, SHAP  
-- Jupyter, joblib  
-- Flask (optional serving)
+- Class imbalance (~28:1) requires class weights and PR/ROC metrics  
+- Engineered signals used: `hour`, `amt_decimal`, `is_free_email`, `has_identity`, `TransactionAmt_log`  
+- Top model drivers include card, time, amount, and address features  
+- SHAP used for global + local explanation of LightGBM predictions  
 
 ---
 
-## Notes
+## Dataset
 
-- Dataset files are excluded via `.gitignore` (too large for GitHub).  
-- Model artifacts in `models/` are included so the project can be cloned and inspected without full retraining.  
-- Thresholding in production should use FP/FN business costs, not only the default 0.5 cut-off.
+[IEEE-CIS Fraud Detection on Kaggle](https://www.kaggle.com/c/ieee-fraud-detection)
