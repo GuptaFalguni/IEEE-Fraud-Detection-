@@ -22,3 +22,7 @@ outputs/submission.csv
 
 # Logs
 *.log
+
+# Draft / temp notebooks
+fraud_detection_roadmap.ipynb
+_check_nb.py

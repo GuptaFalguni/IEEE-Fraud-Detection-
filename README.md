@@ -1,117 +1,101 @@
-# Transaction Fraud Detection — IEEE-CIS Dataset
+# Transaction Fraud Detection (IEEE-CIS)
 
-End-to-end machine learning pipeline for identifying fraudulent transactions, from exploratory analysis through model training to a deployed Flask API with a web frontend.
+End-to-end machine learning project to detect fraudulent e-commerce transactions using the [IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection) dataset.
 
-## Results
+**Focus models:** Logistic Regression · XGBoost · LightGBM
 
-| Model | ROC-AUC | PR-AUC |
-|-------|---------|--------|
-| Logistic Regression (baseline) | 0.8725 | 0.4517 |
-| LightGBM | 0.9300 | 0.6336 |
-| **XGBoost (best)** | **0.9534** | **0.6994** |
-| Ensemble (0.6 XGB + 0.4 LGB) | 0.9507 | 0.6835 |
+---
 
-**At optimal threshold (0.8453):**
-- Precision: 72.7% (alerts that are real fraud)
-- Recall: 60.1% (fraud cases caught)
-- False alarm rate: 0.82% of legitimate transactions
+## Results (from `transaction_fraud_detection.ipynb`)
 
-## Key Findings
+| Model | ROC-AUC | PR-AUC | Recall | Precision |
+|-------|---------|--------|--------|-----------|
+| Baseline (most frequent) | 0.500 | 0.035 | 0.00 | 0.00 |
+| Logistic Regression (tuned) | 0.865 | 0.429 | 0.73 | 0.14 |
+| XGBoost (tuned) | 0.926 | 0.621 | 0.81 | 0.22 |
+| **LightGBM (tuned, best)** | **0.963** | **0.765** | **0.84** | **0.38** |
 
-- Velocity features (transaction count per card/day) are the strongest fraud predictors
-- Temporal patterns: fraud peaks at 5–10 AM when legitimate activity is lowest
-- Product category C has 5.7x higher fraud rate than category W
-- Free email domains (gmail, yahoo) have 38% higher fraud rate
-- SHAP analysis confirms card-level aggregation features dominate model decisions
+**Business read:** ~84% of fraud caught, with reviewable false alarms (~4.9% FPR). Prefer Recall / PR-AUC over Accuracy (fraud rate ≈ 3.5%).
 
-## Project Structure
+---
 
-```
-Project/
-├── fraud_detection.ipynb   # Full ML pipeline (EDA → training → evaluation)
-├── app.py                  # Flask API serving predictions
-├── requirements.txt        # Python dependencies
-├── README.md
-├── .gitignore
-├── templates/
-│   └── index.html          # Web frontend for CSV upload
-├── src/
-│   ├── __init__.py
-│   ├── preprocessing.py    # Feature engineering & encoding functions
-│   ├── model_loader.py     # Eager model loading at startup
-│   └── predict.py          # Batch inference script
-├── outputs/
-│   ├── plots/              # EDA and evaluation visualizations
-│   ├── models/             # Serialized model artifacts (.pkl)
-│   └── results/
-│       └── results.json    # Training metrics
-└── ieee-fraud-detection/   # Kaggle dataset (not in repo)
-```
+## What’s included
 
-## How to Run
+| Path | Description |
+|------|-------------|
+| `transaction_fraud_detection.ipynb` | Main notebook (business framing → EDA → models → SHAP → save) |
+| `models/` | Saved LightGBM model + feature columns + label encoders |
+| `fraud_detection.ipynb` | Earlier full pipeline notebook |
+| `app.py` + `src/` + `templates/` | Optional Flask API for scoring |
+| `requirements.txt` | Python dependencies |
+| `ieee-fraud-detection/` | Dataset folder (**not in Git** — download from Kaggle) |
 
-### 1. Environment Setup
+---
+
+## Setup
 
 ```bash
 python -m venv venv
+
+# Windows PowerShell
+.\venv\Scripts\Activate.ps1
+
+# macOS / Linux
 source venv/bin/activate
+
 pip install -r requirements.txt
 ```
 
-### 2. Train Models (Jupyter Notebook)
+### Dataset
+
+1. Download from [Kaggle IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection/data)
+2. Place CSVs in `ieee-fraud-detection/`:
+   - `train_transaction.csv`
+   - `train_identity.csv`
+   - (optional) test files
+
+### Run the notebook
 
 ```bash
-jupyter notebook fraud_detection.ipynb
+jupyter notebook transaction_fraud_detection.ipynb
 ```
 
-Run all cells top-to-bottom. This produces model artifacts in `outputs/models/`.
+Run cells top to bottom. Best model is saved under `models/`.
 
-### 3. Batch Predictions
-
-```bash
-python -m src.predict
-```
-
-Generates `outputs/submission.csv` with fraud probabilities for the test set.
-
-### 4. Start the API
+### Optional: Flask API
 
 ```bash
 python app.py
 ```
 
-The server starts at `http://localhost:5001`.
+Opens at `http://localhost:5001`.
 
-## API Endpoints
+---
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/` | Web frontend — upload CSVs and view predictions |
-| GET | `/health` | Model status, threshold, feature count |
-| POST | `/predict` | Single transaction (JSON body) → fraud probability |
-| POST | `/predict_csv` | Upload transaction CSV → batch predictions |
-| GET | `/download/<filename>` | Download prediction results CSV |
+## Pipeline overview
 
-### Example: Single Prediction
+1. Business understanding & problem framing  
+2. Data load, inspection, EDA  
+3. Cleaning, imbalance handling, feature engineering  
+4. Encoding, scaling, stratified train/test split  
+5. Baseline → LR / XGBoost / LightGBM  
+6. Cross-validation & hyperparameter tuning  
+7. Evaluation, comparison, SHAP explainability  
+8. Business insights, model save, limitations, conclusion  
 
-```bash
-curl -X POST http://localhost:5001/predict \
-  -H "Content-Type: application/json" \
-  -d '{"TransactionAmt": 150.0, "card1": 1234, "ProductCD": 0}'
-```
+---
 
-### Example: CSV Upload (via frontend)
+## Tech stack
 
-Open `http://localhost:5001` in a browser, upload a transaction CSV (and optionally an identity CSV), and view/download results.
+- Python, pandas, NumPy, scikit-learn  
+- XGBoost, LightGBM, SHAP  
+- Jupyter, joblib  
+- Flask (optional serving)
 
-## Tech Stack
+---
 
-- Python 3.13, pandas, numpy, scikit-learn
-- XGBoost, LightGBM, SHAP
-- Flask (API + web frontend)
-- Jupyter Notebook (development)
+## Notes
 
-## Dataset
-
-Download from [Kaggle IEEE-CIS Fraud Detection](https://www.kaggle.com/c/ieee-fraud-detection/data).
-Place CSV files in the `ieee-fraud-detection/` folder.
+- Dataset files are excluded via `.gitignore` (too large for GitHub).  
+- Model artifacts in `models/` are included so the project can be cloned and inspected without full retraining.  
+- Thresholding in production should use FP/FN business costs, not only the default 0.5 cut-off.
